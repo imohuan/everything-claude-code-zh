@@ -1,0 +1,21 @@
+---
+description: "PHP hooks 扩展通用规则"
+globs: ["**/*.php", "**/composer.json", "**/phpstan.neon", "**/phpstan.neon.dist", "**/psalm.xml"]
+alwaysApply: false
+---
+# PHP Hooks
+
+> 本文件在通用 hooks 规则基础上扩展 PHP 特定内容。
+
+## PostToolUse Hooks
+
+在 `~/.claude/settings.json` 中配置：
+
+- **Pint / PHP-CS-Fixer**：自动格式化已编辑的 `.php` 文件。
+- **PHPStan / Psalm**：在类型化代码库中编辑 PHP 后运行静态分析。
+- **PHPUnit / Pest**：当编辑影响行为时，针对被修改的文件或模块运行定向测试。
+
+## Warnings
+
+- 警告在已编辑文件中遗留 `var_dump`、`dd`、`dump` 或 `die()`。
+- 当编辑的 PHP 文件添加原始 SQL 或禁用 CSRF/session 保护时发出警告。

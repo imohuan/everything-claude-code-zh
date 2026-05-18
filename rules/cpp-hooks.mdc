@@ -1,0 +1,39 @@
+---
+paths:
+  - "**/*.cpp"
+  - "**/*.hpp"
+  - "**/*.cc"
+  - "**/*.hh"
+  - "**/*.cxx"
+  - "**/*.h"
+  - "**/CMakeLists.txt"
+---
+# C++ Hooks
+
+> 本文件在 [common/hooks.md](../common/hooks.md) 基础上扩展了 C++ 专属内容。
+
+## Build Hooks
+
+在提交 C++ 变更前运行以下检查：
+
+```bash
+# Format check
+clang-format --dry-run --Werror src/*.cpp src/*.hpp
+
+# Static analysis
+clang-tidy src/*.cpp -- -std=c++17
+
+# Build
+cmake --build build
+
+# Tests
+ctest --test-dir build --output-on-failure
+```
+
+## Recommended CI Pipeline
+
+1. **clang-format** — 格式化检查
+2. **clang-tidy** — 静态分析
+3. **cppcheck** — 额外分析
+4. **cmake build** — 编译
+5. **ctest** — 使用 sanitizer 执行测试

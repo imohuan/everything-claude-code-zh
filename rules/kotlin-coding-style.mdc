@@ -1,0 +1,39 @@
+---
+description: "Kotlin 编码风格扩展通用规则"
+globs: ["**/*.kt", "**/*.kts", "**/build.gradle.kts"]
+alwaysApply: false
+---
+# Kotlin Coding Style
+
+> 本文件在通用编码风格规则基础上扩展 Kotlin 特定内容。
+
+## Formatting
+
+- 通过 **ktfmt** 或 **ktlint** 自动格式化（在 `kotlin-hooks.md` 中配置）
+- 在多行声明中使用尾随逗号
+
+## Immutability
+
+全局不可变性要求在通用编码风格规则中强制执行。
+针对 Kotlin 的具体要求：
+
+- 优先使用 `val` 而非 `var`
+- 使用不可变集合类型（`List`、`Map`、`Set`）
+- 使用带有 `copy()` 的 `data class` 进行不可变更新
+
+## Null Safety
+
+- 避免使用 `!!`——改用 `?.`、`?:`、`require` 或 `checkNotNull`
+- 在 Java 互操作边界显式处理 platform types
+
+## Expression Bodies
+
+对于单表达式函数优先使用表达式体：
+
+```kotlin
+fun isAdult(age: Int): Boolean = age >= 18
+```
+
+## Reference
+
+参见 skill：`kotlin-patterns`，获取全面的 Kotlin 惯用法和模式。

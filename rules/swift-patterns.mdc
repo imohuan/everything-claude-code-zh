@@ -1,0 +1,66 @@
+---
+description: "Swift patterns extending common rules"
+globs: ["**/*.swift", "**/Package.swift"]
+alwaysApply: false
+---
+# Swift Patterns
+
+> 本文件在通用模式规则基础上扩展了 Swift 专属内容。
+
+## Protocol-Oriented Design
+
+定义小型、专注的协议。使用协议扩展提供共享默认值：
+
+```swift
+protocol Repository: Sendable {
+    associatedtype Item: Identifiable & Sendable
+    func find(by id: Item.ID) async throws -> Item?
+    func save(_ item: Item) async throws
+}
+```
+
+## Value Types
+
+- 对数据传输对象和模型使用 struct
+- 使用带关联值的 enum 来建模不同的状态：
+
+```swift
+enum LoadState<T: Sendable>: Sendable {
+    case idle
+    case loading
+    case loaded(T)
+    case failed(Error)
+}
+```
+
+## Actor Pattern
+
+对共享可变状态使用 actor，而非锁或分发队列：
+
+```swift
+actor Cache<Key: Hashable & Sendable, Value: Sendable> {
+    private var storage: [Key: Value] = [:]
+
+    func get(_ key: Key) -> Value? { storage[key] }
+    func set(_ key: Key, value: Value) { storage[key] = value }
+}
+```
+
+## Dependency Injection
+
+使用默认参数注入协议 — 生产环境使用默认值，测试注入模拟对象：
+
+```swift
+struct UserService {
+    private let repository: any UserRepository
+
+    init(repository: any UserRepository = DefaultUserRepository()) {
+        self.repository = repository
+    }
+}
+```
+
+## References
+
+参见 skill：`swift-actor-persistence` 获取基于 actor 的持久化模式。
+参见 skill：`swift-protocol-di-testing` 获取基于协议的 DI 和测试。

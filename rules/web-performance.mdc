@@ -1,0 +1,64 @@
+> 此文件扩展 [common/performance.md](../common/performance.md)，包含 Web 特定性能内容。
+
+# Web 性能规则
+
+## Core Web Vitals 目标
+
+| 指标 | 目标 |
+|--------|--------|
+| LCP | < 2.5s |
+| INP | < 200ms |
+| CLS | < 0.1 |
+| FCP | < 1.5s |
+| TBT | < 200ms |
+
+## Bundle 预算
+
+| 页面类型 | JS 预算（gzip） | CSS 预算 |
+|-----------|---------------------|------------|
+| Landing page | < 150kb | < 30kb |
+| App page | < 300kb | < 50kb |
+| Microsite | < 80kb | < 15kb |
+
+## 加载策略
+
+1. 在有理由的情况下，内联首屏关键 CSS
+2. 仅预加载 hero 图片和主字体
+3. 延迟加载非关键 CSS 或 JS
+4. 动态导入重量级库
+
+```js
+const gsapModule = await import('gsap');
+const { ScrollTrigger } = await import('gsap/ScrollTrigger');
+```
+
+## 图片优化
+
+- 显式设置 `width` 和 `height`
+- 仅对 hero 媒体使用 `loading="eager"` 加 `fetchpriority="high"`
+- 对首屏以下资源使用 `loading="lazy"`
+- 优先使用 AVIF 或 WebP 并提供降级方案
+- 绝不提供远超渲染尺寸的源图片
+
+## 字体加载
+
+- 最多两个字体族，除非有明确的例外
+- `font-display: swap`
+- 在可能的情况下进行子集化
+- 仅预加载真正关键的 weight/style
+
+## 动画性能
+
+- 仅对合成器友好的属性进行动画
+- 窄范围使用 `will-change`，完成后移除
+- 简单过渡优先使用 CSS
+- JS 动画使用 `requestAnimationFrame` 或成熟的动画库
+- 避免滚动处理程序消耗；使用 IntersectionObserver 或行为良好的库
+
+## 性能检查清单
+
+- [ ] 所有图片都有显式尺寸
+- [ ] 无意外阻塞渲染的资源
+- [ ] 无动态内容导致的布局偏移
+- [ ] 动画保持在合成器友好的属性上
+- [ ] 第三方脚本异步/延迟加载，且仅在需要时加载

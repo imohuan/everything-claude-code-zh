@@ -1,0 +1,46 @@
+---
+paths:
+  - "**/*.cs"
+  - "**/*.csx"
+  - "**/*.csproj"
+---
+# C# Testing
+
+> 本文件在 [common/testing.md](../common/testing.md) 基础上扩展了 C# 专属内容。
+
+## Test Framework
+
+- 单元测试和集成测试优先使用 **xUnit**
+- 使用 **FluentAssertions** 进行可读性断言
+- 使用 **Moq** 或 **NSubstitute** 模拟依赖
+- 当集成测试需要真实基础设施时使用 **Testcontainers**
+
+## Test Organization
+
+- 在 `tests/` 下镜像 `src/` 结构
+- 清晰分离单元测试、集成测试和端到端测试
+- 按行为命名测试，而非按实现细节
+
+```csharp
+public sealed class OrderServiceTests
+{
+    [Fact]
+    public async Task FindByIdAsync_ReturnsOrder_WhenOrderExists()
+    {
+        // Arrange
+        // Act
+        // Assert
+    }
+}
+```
+
+## ASP.NET Core Integration Tests
+
+- 使用 `WebApplicationFactory<TEntryPoint>` 进行 API 集成覆盖
+- 通过 HTTP 测试认证、验证和序列化，而非绕过中间件
+
+## Coverage
+
+- 目标 80%+ 行覆盖率
+- 将覆盖率集中在领域逻辑、验证、认证和失败路径
+- 在 CI 中运行 `dotnet test` 并启用覆盖率收集（如果可用）

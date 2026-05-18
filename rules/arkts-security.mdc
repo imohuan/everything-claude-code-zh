@@ -1,0 +1,141 @@
+---
+paths:
+  - "**/*.ets"
+  - "**/*.ts"
+  - "**/module.json5"
+---
+# HarmonyOS / ArkTS Security
+
+> 本文件在 [common/security.md](../common/security.md) 基础上扩展了 HarmonyOS 专属安全实践。
+
+## Permission Management
+
+### Declare Permissions in module.json5
+
+所有需要权限的系统 API 调用必须声明：
+
+```json5
+{
+  "module": {
+    "requestPermissions": [
+      {
+        "name": "ohos.permission.INTERNET",
+        "reason": "$string:internet_permission_reason",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "always"
+        }
+      }
+    ]
+  }
+}
+```
+
+### Permission Checklist
+
+在调用系统 API 之前，验证：
+
+- [ ] 权限已在 `module.json5` 中声明
+- [ ] 权限原因字符串已在资源中定义（面向用户的权限）
+- [ ] 敏感权限（相机、位置等）已实现运行时权限请求
+- [ ] API 调用前进行权限检查并在拒绝时优雅降级
+
+### Runtime Permission Request
+
+```typescript
+import { abilityAccessCtrl, bundleManager, Permissions } from '@kit.AbilityKit';
+
+async function checkAndRequestPermission(permission: Permissions): Promise<boolean> {
+  const atManager = abilityAccessCtrl.createAtManager();
+  const bundleInfo = await bundleManager.getBundleInfoForSelf(
+    bundleManager.BundleFlag.GET_BUNDLE_INFO_WITH_APPLICATION
+  );
+  const tokenId = bundleInfo.appInfo.accessTokenId;
+  const grantStatus = await atManager.checkAccessToken(tokenId, permission);
+
+  if (grantStatus === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED) {
+    return true;
+  }
+
+  const result = await atManager.requestPermissionsFromUser(getContext(), [permission]);
+  return result.authResults[0] === abilityAccessCtrl.GrantStatus.PERMISSION_GRANTED;
+}
+```
+
+## Secret Management
+
+- **绝不**在 `.ets`/`.ts` 源文件中硬编码 API 密钥、令牌或密码
+- 对非敏感配置使用 HarmonyOS Preferences API
+- 对敏感凭证使用 HarmonyOS Keystore
+- 环境特定配置应通过构建配置文件管理
+
+```typescript
+// BAD: hardcoded secret
+const API_KEY: string = 'sk-xxxxxxxxxxxx';
+
+// GOOD: from build profile config (non-sensitive)
+import { BuildProfile } from 'BuildProfile';
+const endpoint = BuildProfile.API_ENDPOINT;
+
+// GOOD: use HUKS to encrypt/decrypt data without exposing key material
+import { huks } from '@kit.UniversalKeystoreKit';
+async function decryptWithKeystore(alias: string, nonce: Uint8Array, aad: Uint8Array, cipherData: Uint8Array): Promise<Uint8Array> {
+  const options: huks.HuksOptions = {
+    properties: [
+      { tag: huks.HuksTag.HUKS_TAG_ALGORITHM, value: huks.HuksKeyAlg.HUKS_ALG_AES },
+      { tag: huks.HuksTag.HUKS_TAG_PURPOSE, value: huks.HuksKeyPurpose.HUKS_KEY_PURPOSE_DECRYPT },
+      { tag: huks.HuksTag.HUKS_TAG_BLOCK_MODE, value: huks.HuksCipherMode.HUKS_MODE_GCM },
+      { tag: huks.HuksTag.HUKS_TAG_PADDING, value: huks.HuksKeyPadding.HUKS_PADDING_NONE },
+      { tag: huks.HuksTag.HUKS_TAG_NONCE, value: nonce },
+      { tag: huks.HuksTag.HUKS_TAG_ASSOCIATED_DATA, value: aad }
+    ],
+    inData: cipherData
+  };
+  const handle = await huks.initSession(alias, options);
+  const result = await huks.finishSession(handle.handle, options);
+  return result.outData;
+}
+```
+
+## Input Validation
+
+- 在处理之前验证所有用户输入
+- 在 UI 中显示之前清理数据以防止注入
+- 在导航之前验证深度链接参数
+
+```typescript
+// Validate before navigation
+function handleDeepLink(uri: string): void {
+  const allowedPaths: string[] = ['detail', 'settings', 'profile'];
+  const parsed = new URL(uri);
+  const path = parsed.pathname.replace('/', '');
+
+  if (!allowedPaths.includes(path)) {
+    hilog.warn(0x0000, 'DeepLink', 'Invalid deep link path: %{public}s', path);
+    return;
+  }
+
+  navPathStack.pushPath({ name: path });
+}
+```
+
+## Network Security
+
+- 网络请求始终使用 HTTPS
+- 验证服务器证书
+- 实现请求超时和重试策略
+- 绝不记录敏感数据（令牌、用户凭证）在网络请求/响应日志中
+
+## Data Storage Security
+
+- 对敏感本地数据使用加密的 preferences
+- 不再需要时从内存中清除敏感数据
+- 实现适当的数据生命周期管理
+- 在选择存储机制时考虑数据分类（公开、内部、机密）
+
+## Dependency Security
+
+- 仅使用来自可信源的依赖（官方 ohpm 注册表）
+- 验证 `oh-package.json5` 中的依赖版本
+- 定期检查第三方库中的已知漏洞
+- 锁定依赖版本以避免意外更新

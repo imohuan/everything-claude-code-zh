@@ -1,0 +1,50 @@
+---
+description: "Kotlin 模式扩展通用规则"
+globs: ["**/*.kt", "**/*.kts", "**/build.gradle.kts"]
+alwaysApply: false
+---
+# Kotlin Patterns
+
+> 本文件在通用模式规则基础上扩展 Kotlin 特定内容。
+
+## Sealed Classes
+
+使用 sealed classes/interfaces 实现穷举类型层次结构：
+
+```kotlin
+sealed class Result<out T> {
+    data class Success<T>(val data: T) : Result<T>()
+    data class Failure(val error: AppError) : Result<Nothing>()
+}
+```
+
+## Extension Functions
+
+在不使用继承的情况下添加行为，限定在使用范围内：
+
+```kotlin
+fun String.toSlug(): String =
+    lowercase().replace(Regex("[^a-z0-9\\s-]"), "").replace(Regex("\\s+"), "-")
+```
+
+## Scope Functions
+
+- `let`：转换可空值或作用域结果
+- `apply`：配置对象
+- `also`：副作用
+- 避免嵌套 scope functions
+
+## Dependency Injection
+
+在 Ktor 项目中使用 Koin 进行依赖注入：
+
+```kotlin
+val appModule = module {
+    single<UserRepository> { ExposedUserRepository(get()) }
+    single { UserService(get()) }
+}
+```
+
+## Reference
+
+参见 skill：`kotlin-patterns`，获取包含 coroutines、DSL builders 和 delegation 的全面 Kotlin 模式。

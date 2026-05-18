@@ -1,0 +1,126 @@
+---
+paths:
+  - "**/*.ets"
+  - "**/*.ts"
+  - "**/ohosTest/**"
+---
+# HarmonyOS / ArkTS Testing
+
+> 本文件在 [common/testing.md](../common/testing.md) 基础上扩展了 HarmonyOS 专属测试实践。
+
+## Test Framework
+
+HarmonyOS 使用内置测试框架配合 `@ohos.test` 能力：
+
+- **单元测试**：位于 `src/ohosTest/ets/test/`
+- **UI 测试**：使用 `@ohos.UiTest` 进行组件测试
+- **仪器测试**：在设备/模拟器上运行
+
+## Test Directory Structure
+
+```
+module/
+  |-- src/
+  |   |-- main/ets/          # Production code
+  |   |-- ohosTest/ets/      # Test code
+  |       |-- test/
+  |       |   |-- Ability.test.ets
+  |       |   |-- List.test.ets
+  |       |-- TestAbility.ets
+  |       |-- TestRunner.ets
+```
+
+## Running Tests
+
+```bash
+# Run all tests for a module
+hvigorw testHap -p product=default
+
+# Run tests on connected device
+hdc shell aa test -b com.example.app -m entry_test -s unittest /ets/TestRunner/OpenHarmonyTestRunner
+```
+
+## Unit Test Example
+
+```typescript
+import { describe, it, expect } from '@ohos/hypium';
+
+export default function UserViewModelTest() {
+  describe('UserViewModel', () => {
+    it('should_initialize_with_empty_state', 0, () => {
+      const vm = new UserViewModel();
+      expect(vm.userName).assertEqual('');
+      expect(vm.isLoading).assertFalse();
+    });
+
+    it('should_update_user_name', 0, () => {
+      const vm = new UserViewModel();
+      vm.updateUserName('Alice');
+      expect(vm.userName).assertEqual('Alice');
+    });
+
+    it('should_handle_empty_input', 0, () => {
+      const vm = new UserViewModel();
+      vm.updateUserName('');
+      expect(vm.userName).assertEqual('');
+      expect(vm.hasError).assertFalse();
+    });
+  });
+}
+```
+
+## UI Test Example
+
+```typescript
+import { describe, it, expect } from '@ohos/hypium';
+import { Driver, ON } from '@ohos.UiTest';
+
+export default function HomePageUITest() {
+  describe('HomePage_UI', () => {
+    it('should_display_title', 0, async () => {
+      const driver = Driver.create();
+      await driver.delayMs(1000);
+
+      const title = await driver.findComponent(ON.text('Home'));
+      expect(title !== null).assertTrue();
+    });
+
+    it('should_navigate_to_detail_on_click', 0, async () => {
+      const driver = Driver.create();
+      const button = await driver.findComponent(ON.id('detailButton'));
+      await button.click();
+      await driver.delayMs(500);
+
+      const detailTitle = await driver.findComponent(ON.text('Detail'));
+      expect(detailTitle !== null).assertTrue();
+    });
+  });
+}
+```
+
+## TDD Workflow for HarmonyOS
+
+遵循适配 HarmonyOS 的标准 TDD 循环：
+
+1. **RED**：在 `ohosTest/ets/test/` 中编写失败的测试
+2. **GREEN**：在 `main/ets/` 中实现最少代码以通过测试
+3. **REFACTOR**：在保持测试通过的前提下清理代码
+4. **BUILD**：运行 `hvigorw assembleHap` 验证编译
+5. **VERIFY**：在设备/模拟器上运行测试
+
+## Test Coverage Requirements
+
+- 所有关键应用代码（ViewModels、services、utilities）最低 80% 覆盖率
+- **单元测试**：所有工具函数、ViewModel 逻辑、数据模型
+- **集成测试**：API 调用、数据库操作、跨模块交互
+- **端到端 / UI 测试**：关键用户流程（登录、导航、数据提交）
+- 测试边界情况：空数据、网络错误、权限拒绝
+
+## Testing Best Practices
+
+- 保持测试独立——测试之间不共享可变状态
+- 在单元测试中模拟网络调用和系统 API
+- 使用有意义的测试名称：`should_[expected_behavior]_when_[condition]`
+- 测试 V2 状态管理响应性：验证 `@Trace` 属性触发 UI 更新
+- 测试 Navigation 流程：验证 `NavPathStack` 的 push/pop/replace 操作
+- 避免测试框架内部——专注于业务逻辑和用户可见行为

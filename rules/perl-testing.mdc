@@ -1,0 +1,54 @@
+---
+paths:
+  - "**/*.pl"
+  - "**/*.pm"
+  - "**/*.t"
+  - "**/*.psgi"
+  - "**/*.cgi"
+---
+# Perl 测试
+
+> 此文件扩展 [common/testing.md](../common/testing.md)，包含 Perl 特定内容。
+
+## 框架
+
+新项目使用 **Test2::V0**（而非 Test::More）：
+
+```perl
+use Test2::V0;
+
+is($result, 42, 'answer is correct');
+
+done_testing;
+```
+
+## 运行器
+
+```bash
+prove -l t/              # 将 lib/ 添加到 @INC
+prove -lr -j8 t/         # 递归，8 个并行任务
+```
+
+始终使用 `-l` 以确保 `lib/` 在 `@INC` 中。
+
+## 覆盖率
+
+使用 **Devel::Cover**——目标 80%+：
+
+```bash
+cover -test
+```
+
+## 模拟
+
+- **Test::MockModule**——模拟现有模块上的方法
+- **Test::MockObject**——从头创建测试替身
+
+## 陷阱
+
+- 测试文件始终以 `done_testing` 结尾
+- 使用 `prove` 时不要忘记 `-l` 标志
+
+## 参考
+
+参见 skill：`perl-testing` 获取详细的 Perl TDD 模式，包括 Test2::V0、prove 和 Devel::Cover。

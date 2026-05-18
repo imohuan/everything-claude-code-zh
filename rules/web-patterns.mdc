@@ -1,0 +1,79 @@
+> 此文件扩展 [common/patterns.md](../common/patterns.md)，包含 Web 特定模式。
+
+# Web 模式
+
+## 组件组合
+
+### 复合组件
+
+当相关 UI 共享状态和交互语义时使用复合组件：
+
+```tsx
+<Tabs defaultValue="overview">
+  <Tabs.List>
+    <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+    <Tabs.Trigger value="settings">Settings</Tabs.Trigger>
+  </Tabs.List>
+  <Tabs.Content value="overview">...</Tabs.Content>
+  <Tabs.Content value="settings">...</Tabs.Content>
+</Tabs>
+```
+
+- 父组件拥有状态
+- 子组件通过 context 消费
+- 对于复杂组件，优先使用此方式而非 prop drilling
+
+### Render Props / Slots
+
+- 当行为共享但标记必须变化时，使用 render props 或 slot 模式
+- 将键盘处理、ARIA 和焦点逻辑保留在无头层中
+
+### 容器 / 展示分离
+
+- 容器组件负责数据加载和副作用
+- 展示组件接收 props 并渲染 UI
+- 展示组件应保持纯净
+
+## 状态管理
+
+将以下内容分开处理：
+
+| 关注点 | 工具 |
+|---------|---------|
+| Server state | TanStack Query, SWR, tRPC |
+| Client state | Zustand, Jotai, signals |
+| URL state | search params, route segments |
+| Form state | React Hook Form 或等效方案 |
+
+- 不要将服务器状态复制到客户端 store 中
+- 派生值而不是存储冗余的计算状态
+
+## URL 作为状态
+
+将可共享的状态持久化到 URL 中：
+- 筛选器
+- 排序顺序
+- 分页
+- 活动标签
+- 搜索查询
+
+## 数据获取
+
+### Stale-While-Revalidate
+
+- 立即返回缓存数据
+- 在后台重新验证
+- 优先使用现有库，而非手动实现
+
+### 乐观更新
+
+- 快照当前状态
+- 应用乐观更新
+- 失败时回滚
+- 回滚时发出可见的错误反馈
+
+### 并行加载
+
+- 并行获取独立数据
+- 避免父子请求瀑布
+- 在有理由的情况下预取可能的下一个路由或状态

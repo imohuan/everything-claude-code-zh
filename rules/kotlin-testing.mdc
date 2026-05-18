@@ -1,0 +1,38 @@
+---
+description: "Kotlin testing extending common rules"
+globs: ["**/*.kt", "**/*.kts", "**/build.gradle.kts"]
+alwaysApply: false
+---
+# Kotlin Testing
+
+> 本文件在通用测试规则基础上扩展了 Kotlin 专属内容。
+
+## Framework
+
+使用 **Kotest** 配合规范风格（StringSpec、FunSpec、BehaviorSpec），并使用 **MockK** 进行模拟。
+
+## Coroutine Testing
+
+使用 `kotlinx-coroutines-test` 中的 `runTest`：
+
+```kotlin
+test("async operation completes") {
+    runTest {
+        val result = service.fetchData()
+        result.shouldNotBeEmpty()
+    }
+}
+```
+
+## Coverage
+
+使用 **Kover** 进行覆盖率报告：
+
+```bash
+./gradlew koverHtmlReport
+./gradlew koverVerify
+```
+
+## Reference
+
+参见 skill：`kotlin-testing` 获取详细的 Kotest 模式、MockK 使用和基于属性的测试。

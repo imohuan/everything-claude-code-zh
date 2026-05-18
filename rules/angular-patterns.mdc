@@ -1,0 +1,249 @@
+---
+paths:
+  - "**/*.component.ts"
+  - "**/*.component.html"
+  - "**/*.service.ts"
+  - "**/*.store.ts"
+  - "**/*.routes.ts"
+---
+# Angular Patterns
+
+> 本文件在 [common/patterns.md](../common/patterns.md) 基础上扩展了 Angular 专属内容。
+
+## Smart / Dumb Component Split
+
+Smart（容器）组件负责数据获取和状态管理。Dumb（展示）组件仅接收输入和发出输出 — 不注入服务。
+
+```typescript
+// Smart — owns data
+@Component({ standalone: true, changeDetection: ChangeDetectionStrategy.OnPush })
+export class UserPageComponent {
+  private userService = inject(UserService);
+  user = toSignal(this.userService.getUser(this.userId));
+}
+```
+
+```html
+<!-- Dumb — pure presentation -->
+<app-user-card [user]="user()" (select)="onSelect($event)" />
+```
+
+## Service Layer
+
+服务拥有所有数据访问和业务逻辑。组件委托 — 组件中不要使用 `HttpClient`。
+
+```typescript
+@Injectable({ providedIn: 'root' })
+export class UserService {
+  private http = inject(HttpClient);
+
+  getUsers(): Observable<User[]> {
+    return this.http.get<User[]>('/api/users');
+  }
+}
+```
+
+## Async Data with `resource`
+
+使用 `resource()` 进行响应式异步获取。对于简单数据加载，优先于手动 RxJS 管道：
+
+```typescript
+export class UserDetailComponent {
+  userId = input.required<string>();
+
+  userResource = resource({
+    request: () => ({ id: this.userId() }),
+    loader: ({ request }) =>
+      firstValueFrom(inject(UserService).getUser(request.id)),
+  });
+}
+```
+
+访问状态：`userResource.value()`、`userResource.isLoading()`、`userResource.error()`、`userResource.reload()`。
+
+## Signal State Patterns
+
+```typescript
+// Local mutable state
+count = signal(0);
+
+// Derived (never duplicated)
+doubled = computed(() => this.count() * 2);
+
+// Writable derived state that resets with source
+selectedItem = linkedSignal(() => this.items()[0]);
+
+// Bridge Observable to signal
+users = toSignal(this.userService.getUsers(), { initialValue: [] });
+```
+
+永远不要将派生值存储在单独的 signal 中 — 使用 `computed`。永远不要使用 `effect` 同步 signal — 使用 `computed` 或 `linkedSignal`。
+
+## Subscription Cleanup
+
+对所有手动订阅使用 `takeUntilDestroyed()`。新代码中永远不要使用手动 `ngOnDestroy` + `Subject` + `takeUntil`。
+
+```typescript
+export class UserComponent {
+  private destroyRef = inject(DestroyRef);
+
+  ngOnInit() {
+    this.userService.updates$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(update => this.handleUpdate(update));
+  }
+}
+```
+
+## Routing
+
+### Route Definition
+
+```typescript
+// app.routes.ts
+export const routes: Routes = [
+  { path: '', component: HomeComponent },
+  {
+    path: 'admin',
+    canMatch: [authGuard],           // CanMatch prevents loading the chunk at all
+    loadChildren: () => import('./admin/admin.routes').then(m => m.ADMIN_ROUTES),
+  },
+  {
+    path: 'users/:id',
+    resolve: { user: userResolver },
+    component: UserDetailComponent,
+  },
+];
+```
+
+- 当路由模块不应为未授权用户加载时，使用 `canMatch` 而非 `canActivate`
+- 使用 `loadChildren` 懒加载所有功能模块
+- 使用 `resolve` 预取数据以避免组件中的加载状态
+
+### Functional Guards
+
+```typescript
+export const authGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.isAuthenticated()
+    ? true
+    : inject(Router).createUrlTree(['/login']);
+};
+```
+
+### Data Resolvers
+
+```typescript
+export const userResolver: ResolveFn<User> = (route) => {
+  return inject(UserService).getUser(route.paramMap.get('id')!);
+};
+```
+
+### View Transitions
+
+使用 View Transitions API 启用平滑的路由过渡：
+
+```typescript
+// app.config.ts
+provideRouter(routes, withViewTransitions())
+```
+
+## Dependency Injection Patterns
+
+### Scoped Providers
+
+当服务不应为单例时，在组件或路由级别提供：
+
+```typescript
+@Component({
+  providers: [UserEditService],   // scoped to this component subtree
+})
+export class UserEditComponent {}
+```
+
+### `InjectionToken`
+
+```typescript
+export const CONFIG = new InjectionToken<AppConfig>('APP_CONFIG');
+
+// In providers:
+{ provide: CONFIG, useValue: appConfig }
+{ provide: CONFIG, useFactory: () => loadConfig(), deps: [] }
+
+// Consume:
+private config = inject(CONFIG);
+```
+
+### `viewProviders` vs `providers`
+
+- `providers`：对组件及其所有内容子组件可用
+- `viewProviders`：仅对组件自身的视图可用（不包括投射内容）
+
+## HTTP Interceptors
+
+使用函数式拦截器（v15+）进行认证、错误处理和重试：
+
+```typescript
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token();
+  if (!token) return next(req);
+  return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+};
+```
+
+在 `app.config.ts` 中注册：
+
+```typescript
+provideHttpClient(withInterceptors([authInterceptor, errorInterceptor]))
+```
+
+## RxJS Operators
+
+- `switchMap` — 搜索、导航（取消前一个）
+- `mergeMap` — 独立的并行请求
+- `exhaustMap` — 表单提交（完成前忽略）
+- 始终使用 `catchError` 处理错误 — 永远不要让流静默死亡
+
+```typescript
+search$ = this.query$.pipe(
+  debounceTime(300),
+  distinctUntilChanged(),
+  switchMap(q => this.service.search(q).pipe(catchError(() => of([])))),
+);
+```
+
+## Forms
+
+匹配项目现有的表单策略。对于新的 v21+ 应用，优先使用 signal 表单。
+
+```typescript
+// Reactive Forms — standard for complex forms
+export class UserFormComponent {
+  private fb = inject(FormBuilder);
+
+  form = this.fb.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+  });
+}
+```
+
+## Rendering Strategies
+
+- **CSR**（默认）：标准 SPA
+- **SSR + Hydration**：`ng add @angular/ssr` — 改善 FCP 和 SEO
+- **SSG（Prerendering）**：在构建时为内容密集型路由生成静态页面
+
+使用 SSR 时，避免直接使用 `window`、`document`、`localStorage` — 使用 `isPlatformBrowser` 或 `DOCUMENT` 令牌。
+
+## Accessibility
+
+使用 Angular CDK 构建无头、可访问的组件（Accordion、Listbox、Combobox、Menu、Tabs、Toolbar、Tree、Grid）。设置 ARIA 属性样式，而非手动管理：
+
+```css
+[aria-selected="true"] { background: var(--color-selected); }
+```
+
+## Skill Reference
+
+参见 skill：`angular-developer` 获取关于 signal、表单、路由、DI、SSR 和可访问性模式的深入指导。

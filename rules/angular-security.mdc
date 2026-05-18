@@ -1,0 +1,87 @@
+---
+paths:
+  - "**/*.component.ts"
+  - "**/*.component.html"
+  - "**/*.service.ts"
+  - "**/*.interceptor.ts"
+---
+# Angular Security
+
+> 本文件在 [common/security.md](../common/security.md) 基础上扩展了 Angular 专属内容。
+
+## XSS Prevention
+
+Angular 会自动清理绑定值。永远不要在用户控制的输入上绕过清理器。
+
+```typescript
+// WRONG: Bypasses sanitization — XSS risk
+this.safeHtml = this.sanitizer.bypassSecurityTrustHtml(userInput);
+
+// CORRECT: Sanitize explicitly before trusting
+this.safeHtml = this.sanitizer.sanitize(SecurityContext.HTML, userInput);
+```
+
+- 永远不要在未经记录和审查的情况下使用 `bypassSecurityTrust*` 方法
+- 避免在不可信内容上使用 `[innerHTML]` — 使用 `innerText` 或清理管道
+- 永远不要将 `[href]` 绑定到用户输入 — Angular 并非在所有上下文中都阻止 `javascript:` URL
+- 永远不要从用户数据构造模板字符串
+
+## HTTP Security
+
+ exclusively 使用 `HttpClient` — 除非别无选择，否则不要使用原始 `fetch()` 或 `XHR`。
+
+```typescript
+// WRONG: Bypasses interceptors (auth headers, error handling, logging)
+const res = await fetch('/api/users');
+
+// CORRECT
+users$ = this.http.get<User[]>('/api/users');
+```
+
+- 通过拦截器附加认证令牌 — 永远不要在单个服务调用中硬编码
+- 对 API 响应进行类型化和验证 — 在边界处将外部数据视为 `unknown`
+- 永远不要记录可能包含令牌、个人身份信息或凭据的 HTTP 响应
+
+## Secret Management
+
+```typescript
+// WRONG: Hardcoded secret in source
+const apiKey = 'sk-live-xxxx';
+
+// CORRECT: Injected via environment
+import { environment } from '../environments/environment';
+const apiKey = environment.apiKey;
+```
+
+- 将 `environment.ts` 视为配置结构 — 永远不要将真实密钥存储在受版本控制的环境文件中
+- 通过 CI/CD 注入生产密钥（环境变量、密钥管理器）
+
+## Route Guards
+
+每个需要认证或角色限制的路由都必须有守卫。永远不要仅依赖隐藏 UI 元素。
+
+```typescript
+{
+  path: 'admin',
+  canMatch: [authGuard, roleGuard('admin')],
+  loadChildren: () => import('./admin/admin.routes'),
+}
+```
+
+对敏感路由使用 `canMatch` — 它可以完全阻止未授权用户加载路由模块。
+
+## SSR Security
+
+使用 Angular SSR 时：
+
+- 除非有意公开，否则永远不要通过 `TransferState` 将服务器端环境变量暴露给客户端
+- 在服务器端渲染之前清理所有输入 — 基于 DOM 的 XSS 也可能在服务器端发生
+- 避免在服务器端使用 `window`、`document`、`localStorage` — 使用 `isPlatformBrowser` 门控或通过 `DOCUMENT` 令牌注入
+
+## Content Security Policy
+
+在服务器端配置 CSP 头。避免在 `script-src` 中使用 `unsafe-inline`。使用 SSR 和内联脚本时，通过 Angular 的 CSP 支持使用 nonce。
+
+## Agent Support
+
+- 使用 **security-reviewer** skill 进行全面的安全审计

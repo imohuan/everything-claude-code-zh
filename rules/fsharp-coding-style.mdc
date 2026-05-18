@@ -1,0 +1,112 @@
+---
+paths:
+  - "**/*.fs"
+  - "**/*.fsx"
+---
+# F# Coding Style
+
+> 本文件在 [common/coding-style.md](../common/coding-style.md) 基础上扩展了 F# 专属内容。
+
+## Standards
+
+- 遵循标准 F# 约定并利用类型系统确保正确性
+- 默认优先不可变性；仅在性能需要时使用 `mutable`
+- 保持模块聚焦且内聚
+
+## Types and Models
+
+- 领域建模优先使用判别联合而非类层次结构
+- 使用 record 存储带命名字段的数据
+- 使用单例联合创建基本类型的类型安全包装
+- 除非互操作或可变状态需要，否则避免使用类
+
+```fsharp
+type EmailAddress = EmailAddress of string
+
+type OrderStatus =
+    | Pending
+    | Confirmed of confirmedAt: DateTimeOffset
+    | Shipped of trackingNumber: string
+    | Cancelled of reason: string
+
+type Order =
+    { Id: Guid
+      CustomerId: string
+      Status: OrderStatus
+      Items: OrderItem list }
+```
+
+## Immutability
+
+- Record 默认不可变；使用 `with` 表达式进行更新
+- 优先使用 `list`、`map`、`set` 而非可变集合
+- 在领域逻辑中避免使用 `ref` cell 和可变字段
+
+```fsharp
+let rename (profile: UserProfile) newName =
+    { profile with Name = newName }
+```
+
+## Function Style
+
+- 优先使用小型可组合函数而非大型方法
+- 使用管道操作符 `|>` 构建可读的数据管道
+- 优先使用模式匹配而非 if/else 链
+- 使用 `Option` 替代 null；使用 `Result` 处理可能失败的操作
+
+```fsharp
+let processOrder order =
+    order
+    |> validateItems
+    |> Result.bind calculateTotal
+    |> Result.map applyDiscount
+    |> Result.mapError OrderError
+```
+
+## Async and Error Handling
+
+- 使用 `task { }` 与 .NET 异步 API 互操作
+- 使用 `async { }` 进行 F# 原生异步工作流
+- 在公共异步 API 中传播 `CancellationToken`
+- 对于预期失败，优先使用 `Result` 和面向铁路编程而非异常
+
+```fsharp
+let loadOrderAsync (orderId: Guid) (ct: CancellationToken) =
+    task {
+        let! order = repository.FindAsync(orderId, ct)
+        return
+            order
+            |> Option.defaultWith (fun () ->
+                failwith $"Order {orderId} was not found.")
+    }
+```
+
+## Formatting
+
+- 使用 `fantomas` 进行自动格式化
+- 优先使用有意义的空白；避免不必要的括号
+- 移除未使用的 `open` 声明
+
+### Open Declaration Order
+
+将 `open` 语句分为四个部分，每部分之间用空行分隔，各部分内部按字母排序：
+
+1. `System.*`
+2. `Microsoft.*`
+3. 第三方命名空间
+4. 第一方/项目命名空间
+
+```fsharp
+open System
+open System.Collections.Generic
+open System.Threading.Tasks
+
+open Microsoft.AspNetCore.Http
+open Microsoft.Extensions.Logging
+
+open FsCheck.Xunit
+open Swensen.Unquote
+
+open MyApp.Domain
+open MyApp.Infrastructure
+```

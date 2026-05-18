@@ -1,0 +1,236 @@
+---
+paths:
+  - "**/*.ets"
+  - "**/*.ts"
+---
+# HarmonyOS / ArkTS Patterns
+
+> 本文件在 [common/patterns.md](../common/patterns.md) 基础上扩展了 HarmonyOS 和 ArkTS 专属模式。
+
+## State Management: V2 Only
+
+**必须使用** ArkUI State Management V2。V1 装饰器已弃用，不得使用。
+
+### V2 Decorators
+
+| 装饰器 | 用途 |
+|-----------|---------|
+| `@ComponentV2` | 将 struct 标记为 V2 组件 |
+| `@Local` | 组件内的本地状态 |
+| `@Param` | 从父组件接收的 props（只读） |
+| `@Event` | 从子组件到父组件的回调事件 |
+| `@Provider` | 向后代组件提供状态 |
+| `@Consumer` | 从祖先 `@Provider` 消费状态 |
+| `@Monitor` | 监听状态变化（替代 V1 的 `@Watch`） |
+| `@Computed` | 派生/计算值 |
+| `@ObservedV2` | 使类对 V2 状态管理可观察 |
+| `@Trace` | 在 `@ObservedV2` 类中标记可观察属性 |
+
+### Prohibited V1 Decorators
+
+禁止使用：`@State`、`@Prop`、`@Link`、`@ObjectLink`、`@Observed`、`@Provide`、`@Consume`、`@Watch`、`@Component`（应使用 `@ComponentV2`）。
+
+### V2 Component Example
+
+```typescript
+@ObservedV2
+class UserModel {
+  @Trace name: string = ''
+  @Trace age: number = 0
+}
+
+@ComponentV2
+struct UserCard {
+  @Param user: UserModel = new UserModel()
+  @Event onDelete: () => void = () => {}
+
+  build() {
+    Column() {
+      Text(this.user.name)
+        .fontSize($r('app.float.font_size_title'))
+      Text(`${this.user.age}`)
+        .fontSize($r('app.float.font_size_body'))
+      Button($r('app.string.delete'))
+        .onClick(() => this.onDelete())
+    }
+  }
+}
+```
+
+### State Synchronization
+
+```typescript
+@ComponentV2
+struct ParentPage {
+  @Provider('userState') userModel: UserModel = new UserModel()
+
+  build() {
+    Column() {
+      ChildComponent()  // automatically receives @Consumer('userState')
+    }
+  }
+}
+
+@ComponentV2
+struct ChildComponent {
+  @Consumer('userState') userModel: UserModel = new UserModel()
+
+  build() {
+    Text(this.userModel.name)
+  }
+}
+```
+
+## Routing: Navigation Only
+
+**必须使用** `Navigation` 组件配合 `NavPathStack`。绝不使用 `@ohos.router`。
+
+### Navigation Setup
+
+```typescript
+@ComponentV2
+struct MainPage {
+  @Local navPathStack: NavPathStack = new NavPathStack()
+
+  build() {
+    Navigation(this.navPathStack) {
+      // Home content
+    }
+    .navDestination(this.routerMap)
+  }
+
+  @Builder
+  routerMap(name: string, param: ESObject) {
+    if (name === 'detail') {
+      DetailPage()
+    } else if (name === 'settings') {
+      SettingsPage()
+    }
+  }
+}
+```
+
+### Page Navigation
+
+```typescript
+// Push a new page
+this.navPathStack.pushPath({ name: 'detail', param: { id: '123' } })
+
+// Replace current page
+this.navPathStack.replacePath({ name: 'settings' })
+
+// Pop back
+this.navPathStack.pop()
+
+// Pop to root
+this.navPathStack.clear()
+```
+
+### NavDestination Sub-page
+
+```typescript
+@ComponentV2
+struct DetailPage {
+  build() {
+    NavDestination() {
+      Column() {
+        Text($r('app.string.detail_title'))
+      }
+    }
+    .title($r('app.string.detail_nav_title'))
+  }
+}
+```
+
+## Architecture Pattern: MVVM
+
+HarmonyOS 应用的推荐架构：
+
+```
+feature/
+  |-- model/           # Data models (@ObservedV2 classes)
+  |-- viewmodel/       # Business logic (ViewModel classes)
+  |-- view/            # UI components (@ComponentV2 structs)
+  |-- service/         # API calls, data access
+```
+
+- **View**：仅渲染逻辑，`build()` 中无业务逻辑
+- **ViewModel**：所有业务逻辑封装在此
+- **Model**：纯数据类，使用 `@ObservedV2` 和 `@Trace`
+- **Service**：网络请求、数据库操作、文件 I/O
+
+## ArkUI Animation Patterns
+
+### State-Driven Animation
+
+```typescript
+@ComponentV2
+struct AnimatedCard {
+  @Local isExpanded: boolean = false
+  @Local cardScale: number = 0.8
+
+  build() {
+    Column() {
+      // Content
+    }
+    .scale({ x: this.cardScale, y: this.cardScale })
+    .animation({ duration: 300, curve: Curve.EaseInOut })
+    .onClick(() => {
+      this.isExpanded = !this.isExpanded
+      this.cardScale = this.isExpanded ? 1.0 : 0.8
+    })
+  }
+}
+```
+
+### Animation Rules
+
+- 优先使用原生 HarmonyOS 动画 API 和高级模板
+- 使用声明式 UI 配合状态驱动动画（更改状态变量以触发动画）
+- 对复杂的子组件动画设置 `renderGroup(true)` 以减少渲染批次
+- **绝不**在动画期间频繁更改 `width`、`height`、`padding`、`margin`——严重影响性能
+- 使用 `animateTo` 进行显式动画控制
+- 优先使用 `transform`（translate、scale、rotate）和 `opacity` 进行高性能动画
+
+## Performance Patterns
+
+### LazyForEach for Large Lists
+
+```typescript
+@ComponentV2
+struct LargeList {
+  @Local dataSource: MyDataSource = new MyDataSource()
+
+  build() {
+    List() {
+      LazyForEach(this.dataSource, (item: ItemModel) => {
+        ListItem() {
+          ItemComponent({ item: item })
+        }
+      }, (item: ItemModel) => item.id)
+    }
+  }
+}
+```
+
+### Component Reuse
+
+- 将可复用组件提取到单独的文件中
+- 在组件内使用 `@Builder` 创建轻量级 UI 片段
+- 使用 `@Param` 创建可配置组件
+
+## Resource References
+
+始终将 UI 常量定义为资源并通过 `$r()` 引用：
+
+```typescript
+// BAD: hardcoded values
+Text('Hello')
+  .fontSize(16)
+  .fontColor('#333333')
+
+// GOOD: resource references
+Text($r('app.string.greeting'))
+  .fontSize($r('app.float.font_size_body'))
+  .fontColor($r('app.color.text_primary'))
+```

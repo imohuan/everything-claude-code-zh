@@ -1,0 +1,58 @@
+---
+paths:
+  - "**/app/**/*.py"
+  - "**/fastapi/**/*.py"
+  - "**/*_api.py"
+---
+# FastAPI 规则
+
+在 FastAPI 项目中与通用 Python 规则一起使用这些规则。
+
+## 结构
+
+- 将应用构建放在 `create_app()` 中。
+- 保持路由器精简；将持久化和业务行为移至服务或 CRUD 辅助函数。
+- 将请求 schema、更新 schema 和响应 schema 分开。
+- 将数据库会话和认证放在依赖中。
+
+## 异步
+
+- 对执行 I/O 的端点使用 `async def`。
+- 从异步端点使用异步数据库和 HTTP 客户端。
+- 不要从异步路由调用 `requests`、同步 SQLAlchemy 会话或阻塞文件/网络操作。
+
+## 依赖注入
+
+```python
+@router.get("/users/{user_id}")
+async def get_user(
+    user_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    ...
+```
+
+不要在路由处理程序中创建 `SessionLocal()` 或长生命周期客户端。
+
+## Schema
+
+- 绝不在响应模型中包含密码、密码哈希、访问令牌、刷新令牌或内部认证状态。
+- 对返回应用数据的端点使用 `response_model`。
+- 当 Pydantic 可以表达规则时，使用字段约束而非手写验证。
+
+## 安全
+
+- 保持 CORS 源站与环境相关。
+- 不要将通配符源站与带凭证的 CORS 组合使用。
+- 验证 JWT 过期时间、签发者、受众和算法。
+- 对认证和写入密集型端点进行速率限制。
+- 从日志中删除凭证、cookie、授权头和令牌。
+
+## 测试
+
+- 覆盖 `Depends` 使用的确切依赖。
+- 测试后清除 `app.dependency_overrides`。
+- 对异步应用优先使用异步测试客户端。
+
+参见 skill：`fastapi-patterns`。

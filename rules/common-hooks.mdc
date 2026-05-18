@@ -1,0 +1,34 @@
+---
+description: "Hooks 系统：类型、自动接受权限、TodoWrite 最佳实践"
+alwaysApply: true
+---
+# Hooks System
+
+## Hook Types
+
+- **PreToolUse**：工具执行前（验证、参数修改）
+- **PostToolUse**：工具执行后（自动格式化、检查）
+- **Stop**：会话结束时（最终验证）
+
+## Auto-Accept Permissions
+
+谨慎使用：
+- 为可信的、定义明确的计划启用
+- 对探索性工作禁用
+- 绝不使用 dangerously-skip-permissions 标志
+- 改为在 `~/.claude.json` 中配置 `allowedTools`
+
+## TodoWrite Best Practices
+
+使用 TodoWrite 工具：
+- 跟踪多步骤任务的进度
+- 验证对指令的理解
+- 实现实时调整方向
+- 展示细粒度的实现步骤
+
+Todo 列表揭示：
+- 顺序错误的步骤
+- 缺失的项
+- 多余的 unnecessary 项
+- 粒度不当
+- 误解的需求

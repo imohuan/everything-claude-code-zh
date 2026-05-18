@@ -1,0 +1,26 @@
+---
+paths:
+  - "**/*.fs"
+  - "**/*.fsx"
+  - "**/*.fsproj"
+  - "**/*.sln"
+  - "**/*.slnx"
+  - "**/Directory.Build.props"
+  - "**/Directory.Build.targets"
+---
+# F# Hooks
+
+> 本文件在 [common/hooks.md](../common/hooks.md) 基础上扩展了 F# 专属内容。
+
+## PostToolUse Hooks
+
+在 `~/.claude/settings.json` 中配置：
+
+- **fantomas**：自动格式化编辑后的 F# 文件
+- **dotnet build**：编辑后验证解决方案或项目仍能编译
+- **dotnet test --no-build**：行为变更后重新运行最近的测试项目
+
+## Stop Hooks
+
+- 在结束包含广泛 F# 变更的会话前运行最终的 `dotnet build`
+- 对修改过的 `appsettings*.json` 文件发出警告，防止密钥被提交

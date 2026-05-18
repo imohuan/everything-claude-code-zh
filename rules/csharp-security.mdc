@@ -1,0 +1,58 @@
+---
+paths:
+  - "**/*.cs"
+  - "**/*.csx"
+  - "**/*.csproj"
+  - "**/appsettings*.json"
+---
+# C# Security
+
+> 本文件在 [common/security.md](../common/security.md) 基础上扩展了 C# 专属内容。
+
+## Secret Management
+
+- 绝不在源代码中硬编码 API 密钥、令牌或连接字符串
+- 使用环境变量、本地开发使用 user secrets、生产环境使用密钥管理器
+- 保持 `appsettings.*.json` 中不包含真实的凭证
+
+```csharp
+// BAD
+const string ApiKey = "sk-live-123";
+
+// GOOD
+var apiKey = builder.Configuration["OpenAI:ApiKey"]
+    ?? throw new InvalidOperationException("OpenAI:ApiKey is not configured.");
+```
+
+## SQL Injection Prevention
+
+- 始终使用 ADO.NET、Dapper 或 EF Core 的参数化查询
+- 绝不将用户输入拼接到 SQL 字符串中
+- 在使用动态查询组合之前验证排序字段和过滤操作符
+
+```csharp
+const string sql = "SELECT * FROM Orders WHERE CustomerId = @customerId";
+await connection.QueryAsync<Order>(sql, new { customerId });
+```
+
+## Input Validation
+
+- 在应用边界验证 DTO
+- 使用数据注解、FluentValidation 或显式保护子句
+- 在运行业务逻辑之前拒绝无效的模型状态
+
+## Authentication and Authorization
+
+- 优先使用框架认证处理器而非自定义令牌解析
+- 在端点或处理器边界强制执行授权策略
+- 绝不记录原始令牌、密码或个人身份信息（PII）
+
+## Error Handling
+
+- 返回面向客户端的安全消息
+- 在服务端记录带有结构化上下文的详细异常
+- 不要在 API 响应中暴露堆栈跟踪、SQL 文本或文件系统路径
+
+## References
+
+参见 skill: `security-review` 了解更广泛的应用安全审查清单。

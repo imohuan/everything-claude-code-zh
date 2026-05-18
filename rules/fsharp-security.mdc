@@ -1,0 +1,76 @@
+---
+paths:
+  - "**/*.fs"
+  - "**/*.fsx"
+  - "**/*.fsproj"
+  - "**/appsettings*.json"
+---
+# F# Security
+
+> 本文件在 [common/security.md](../common/security.md) 基础上扩展了 F# 专属内容。
+
+## Secret Management
+
+- 绝不在源代码中硬编码 API 密钥、令牌或连接字符串
+- 使用环境变量、本地开发使用 user secrets、生产环境使用密钥管理器
+- 保持 `appsettings.*.json` 中不包含真实的凭证
+
+```fsharp
+// BAD
+let apiKey = "sk-live-123"
+
+// GOOD
+let apiKey =
+    configuration["OpenAI:ApiKey"]
+    |> Option.ofObj
+    |> Option.defaultWith (fun () -> failwith "OpenAI:ApiKey is not configured.")
+```
+
+## SQL Injection Prevention
+
+- 始终使用 ADO.NET、Dapper 或 EF Core 的参数化查询
+- 绝不将用户输入拼接到 SQL 字符串中
+- 在使用动态查询组合之前验证排序字段和过滤操作符
+
+```fsharp
+let findByCustomer (connection: IDbConnection) customerId =
+    task {
+        let sql = "SELECT * FROM Orders WHERE CustomerId = @customerId"
+        return! connection.QueryAsync<Order>(sql, {| customerId = customerId |})
+    }
+```
+
+## Input Validation
+
+- 在应用边界使用类型验证输入
+- 对已验证的值使用单例判别联合
+- 在无效输入进入领域逻辑之前将其拒绝
+
+```fsharp
+type ValidatedEmail = private ValidatedEmail of string
+
+module ValidatedEmail =
+    let create (input: string) =
+        if System.Text.RegularExpressions.Regex.IsMatch(input, @"^[^@]+@[^@]+\.[^@]+$") then
+            Ok(ValidatedEmail input)
+        else
+            Error "Invalid email address"
+
+    let value (ValidatedEmail v) = v
+```
+
+## Authentication and Authorization
+
+- 优先使用框架认证处理器而非自定义令牌解析
+- 在端点或处理器边界强制执行授权策略
+- 绝不记录原始令牌、密码或个人身份信息（PII）
+
+## Error Handling
+
+- 返回面向客户端的安全消息
+- 在服务端记录带有结构化上下文的详细异常
+- 不要在 API 响应中暴露堆栈跟踪、SQL 文本或文件系统路径
+
+## References
+
+参见 skill: `security-review` 了解更广泛的应用安全审查清单。

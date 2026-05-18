@@ -1,0 +1,44 @@
+---
+paths:
+  - "**/*.cpp"
+  - "**/*.hpp"
+  - "**/*.cc"
+  - "**/*.hh"
+  - "**/*.cxx"
+  - "**/*.h"
+  - "**/CMakeLists.txt"
+---
+# C++ Testing
+
+> 本文件在 [common/testing.md](../common/testing.md) 基础上扩展了 C++ 专属内容。
+
+## Framework
+
+使用 **GoogleTest**（gtest/gmock）配合 **CMake/CTest**。
+
+## Running Tests
+
+```bash
+cmake --build build && ctest --test-dir build --output-on-failure
+```
+
+## Coverage
+
+```bash
+cmake -DCMAKE_CXX_FLAGS="--coverage" -DCMAKE_EXE_LINKER_FLAGS="--coverage" ..
+cmake --build .
+ctest --output-on-failure
+lcov --capture --directory . --output-file coverage.info
+```
+
+## Sanitizers
+
+在 CI 中始终使用 sanitizer 运行测试：
+
+```bash
+cmake -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined" ..
+```
+
+## Reference
+
+参见 skill: `cpp-testing` 了解详细的 C++ 测试模式、TDD 工作流和 GoogleTest/GMock 用法。

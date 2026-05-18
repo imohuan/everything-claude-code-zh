@@ -1,0 +1,33 @@
+---
+description: "开发工作流：规划、TDD、审查、提交流程"
+alwaysApply: true
+---
+# Development Workflow
+
+> 本规则在 git 工作流规则基础上扩展完整功能开发流程，该流程发生在 git 操作之前。
+
+功能实现工作流描述了开发流水线：规划、TDD、代码审查，然后提交到 git。
+
+## Feature Implementation Workflow
+
+1. **Plan First**
+   - 使用 **planner** agent 创建实现计划
+   - 识别依赖和风险
+   - 分解为多个阶段
+
+2. **TDD Approach**
+   - 使用 **tdd-guide** agent
+   - 先写测试（RED）
+   - 实现以使测试通过（GREEN）
+   - 重构（IMPROVE）
+   - 验证 80%+ 覆盖率
+
+3. **Code Review**
+   - 编写代码后立即使用 **code-reviewer** agent
+   - 解决 CRITICAL 和 HIGH 问题
+   - 尽可能修复 MEDIUM 问题
+
+4. **Commit & Push**
+   - 详细的提交消息
+   - 遵循约定式提交格式
+   - 参见 git 工作流规则了解提交消息格式和 PR 流程

@@ -1,0 +1,24 @@
+---
+description: "PHP security extending common rules"
+globs: ["**/*.php", "**/composer.lock", "**/composer.json"]
+alwaysApply: false
+---
+# PHP Security
+
+> 本文件在通用安全规则基础上扩展了 PHP 专属内容。
+
+## Database Safety
+
+- 对所有动态查询使用预编译语句（`PDO`、Doctrine、Eloquent 查询构建器）。
+- 谨慎限定 ORM 批量赋值的范围，并白名单可写字段。
+
+## Secrets and Dependencies
+
+- 从环境变量或密钥管理器加载密钥，永远不要从已提交的配置文件中加载。
+- 在 CI 中运行 `composer audit`，并在添加依赖前审查包的可信度。
+
+## Auth and Session Safety
+
+- 使用 `password_hash()` / `password_verify()` 进行密码存储。
+- 在认证和权限变更后重新生成会话标识符。
+- 对更改状态的 Web 请求强制启用 CSRF 保护。

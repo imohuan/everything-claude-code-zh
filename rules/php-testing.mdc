@@ -1,0 +1,26 @@
+---
+description: "PHP testing extending common rules"
+globs: ["**/*.php", "**/phpunit.xml", "**/phpunit.xml.dist", "**/composer.json"]
+alwaysApply: false
+---
+# PHP Testing
+
+> 本文件在通用测试规则基础上扩展了 PHP 专属内容。
+
+## Framework
+
+默认使用 **PHPUnit** 作为测试框架。当项目已使用 **Pest** 时也可接受。
+
+## Coverage
+
+```bash
+vendor/bin/phpunit --coverage-text
+# or
+vendor/bin/pest --coverage
+```
+
+## Test Organization
+
+- 将快速单元测试与框架/数据库集成测试分开。
+- 使用工厂/构建器生成测试夹具，而非大型手写数组。
+- 保持 HTTP/控制器测试专注于传输和验证；将业务规则移入服务级测试。

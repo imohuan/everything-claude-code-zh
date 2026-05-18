@@ -1,0 +1,33 @@
+---
+description: "Swift security extending common rules"
+globs: ["**/*.swift", "**/Package.swift"]
+alwaysApply: false
+---
+# Swift Security
+
+> 本文件在通用安全规则基础上扩展了 Swift 专属内容。
+
+## Secret Management
+
+- 对敏感数据（令牌、密码、密钥）使用 **Keychain Services** — 永远不要使用 `UserDefaults`
+- 对构建时密钥使用环境变量或 `.xcconfig` 文件
+- 永远不要在源代码中硬编码密钥 — 反编译工具可以轻松提取它们
+
+```swift
+let apiKey = ProcessInfo.processInfo.environment["API_KEY"]
+guard let apiKey, !apiKey.isEmpty else {
+    fatalError("API_KEY not configured")
+}
+```
+
+## Transport Security
+
+- App Transport Security (ATS) 默认启用 — 不要禁用它
+- 对关键端点使用证书固定
+- 验证所有服务器证书
+
+## Input Validation
+
+- 在显示之前清理所有用户输入以防止注入
+- 使用 `URL(string:)` 配合验证，而非强制解包
+- 在处理之前验证来自外部源（API、深度链接、粘贴板）的数据

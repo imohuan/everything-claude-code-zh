@@ -1,0 +1,59 @@
+---
+description: "性能：模型选择、上下文管理、构建故障排查"
+alwaysApply: true
+---
+# Performance Optimization
+
+## Model Selection Strategy
+
+**Haiku 4.5**（Sonnet 90% 的能力，3 倍成本节省）：
+- 轻量级 agent 频繁调用
+- 结对编程和代码生成
+- 多 agent 系统中的 worker agent
+
+**Sonnet 4.6**（最佳编码模型）：
+- 主要开发工作
+- 编排多 agent 工作流
+- 复杂编码任务
+
+**Opus 4.5**（最深推理能力）：
+- 复杂架构决策
+- 最大推理需求
+- 研究和分析任务
+
+## Context Window Management
+
+避免在上下文窗口最后 20% 时进行：
+- 大规模重构
+- 跨越多个文件的功能实现
+- 调试复杂交互
+
+低上下文敏感度任务：
+- 单文件编辑
+- 独立工具类创建
+- 文档更新
+- 简单 bug 修复
+
+## Extended Thinking + Plan Mode
+
+Extended thinking 默认启用，最多保留 31,999 个 token 用于内部推理。
+
+通过以下方式控制 extended thinking：
+- **切换**：Option+T（macOS）/ Alt+T（Windows/Linux）
+- **配置**：在 `~/.claude/settings.json` 中设置 `alwaysThinkingEnabled`
+- **预算上限**：`export MAX_THINKING_TOKENS=10000`
+- **详细模式**：Ctrl+O 查看思考输出
+
+对于需要深度推理的复杂任务：
+1. 确保 extended thinking 已启用（默认开启）
+2. 启用 **Plan Mode** 进行结构化方法
+3. 使用多轮批判进行彻底分析
+4. 使用拆分角色子 agent 获取不同视角
+
+## Build Troubleshooting
+
+如果构建失败：
+1. 使用 **build-error-resolver** agent
+2. 分析错误消息
+3. 增量修复
+4. 每次修复后验证

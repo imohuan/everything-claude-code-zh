@@ -1,0 +1,33 @@
+---
+description: "Go 安全扩展通用规则"
+globs: ["**/*.go", "**/go.mod", "**/go.sum"]
+alwaysApply: false
+---
+# Go Security
+
+> 本文件在通用安全规则基础上扩展 Go 特定内容。
+
+## Secret Management
+
+```go
+apiKey := os.Getenv("OPENAI_API_KEY")
+if apiKey == "" {
+    log.Fatal("OPENAI_API_KEY not configured")
+}
+```
+
+## Security Scanning
+
+- 使用 **gosec** 进行静态安全分析：
+  ```bash
+  gosec ./...
+  ```
+
+## Context & Timeouts
+
+始终使用 `context.Context` 进行超时控制：
+
+```go
+ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+defer cancel()
+```

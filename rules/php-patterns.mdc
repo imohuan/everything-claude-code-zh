@@ -1,0 +1,23 @@
+---
+description: "PHP patterns extending common rules"
+globs: ["**/*.php", "**/composer.json"]
+alwaysApply: false
+---
+# PHP Patterns
+
+> 本文件在通用模式规则基础上扩展了 PHP 专属内容。
+
+## Thin Controllers, Explicit Services
+
+- 保持控制器专注于传输层：认证、验证、序列化、状态码。
+- 将业务规则移入易于测试的应用/领域服务，无需 HTTP 引导。
+
+## DTOs and Value Objects
+
+- 用 DTO 替换形状繁重的关联数组，用于请求、命令和外部 API 载荷。
+- 对金额、标识符和受限概念使用值对象。
+
+## Dependency Injection
+
+- 依赖接口或窄化的服务契约，而非框架全局变量。
+- 通过构造函数传递协作者，使服务可在无需服务定位器查找的情况下进行测试。

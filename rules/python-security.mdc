@@ -1,0 +1,30 @@
+---
+description: "Python security extending common rules"
+globs: ["**/*.py", "**/*.pyi"]
+alwaysApply: false
+---
+# Python Security
+
+> 本文件在通用安全规则基础上扩展了 Python 专属内容。
+
+## Secret Management
+
+```python
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+api_key = os.environ["OPENAI_API_KEY"]  # Raises KeyError if missing
+```
+
+## Security Scanning
+
+- 使用 **bandit** 进行静态安全分析：
+  ```bash
+  bandit -r src/
+  ```
+
+## Reference
+
+参见 skill：`django-security` 获取 Django 专属安全指南（如适用）。

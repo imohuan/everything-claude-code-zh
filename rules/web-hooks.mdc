@@ -1,0 +1,129 @@
+> 此文件扩展 [common/hooks.md](../common/hooks.md)，包含 Web 特定钩子建议。
+
+# Web 钩子
+
+## 推荐的 PostToolUse 钩子
+
+优先使用项目本地工具。不要将钩子连接到远程一次性包执行。
+
+### 保存时格式化
+
+编辑后使用项目现有的格式化入口：
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "command": "pnpm prettier --write \"$FILE_PATH\"",
+        "description": "Format edited frontend files"
+      }
+    ]
+  }
+}
+```
+
+当使用仓库拥有的依赖时，通过 `yarn prettier` 或 `npm exec prettier --` 的等效本地命令也可以。
+
+### Lint 检查
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "command": "pnpm eslint --fix \"$FILE_PATH\"",
+        "description": "Run ESLint on edited frontend files"
+      }
+    ]
+  }
+}
+```
+
+### 类型检查
+
+使用 `--incremental` 以便重新运行时复用之前的 `.tsbuildinfo`（未更改代码时 1-3 秒，而不是每次都 30-60 秒）。用 `timeout` 包装，以便卡住的 tsc 被操作系统回收，而不是在编辑之间累积——这可以防止编辑速度快于 tsc 完成速度时发生的多进程堆积。
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "command": "timeout 60 pnpm tsc --noEmit --pretty false --incremental --tsBuildInfoFile node_modules/.cache/tsc-hook.tsbuildinfo",
+        "description": "Type-check after frontend edits (incremental + timeout-capped)"
+      }
+    ]
+  }
+}
+```
+
+**为什么两个标志都很重要：**
+- 没有 `--incremental`，每次编辑都会从头重新检查整个程序。在真实的 Next.js 项目中这会快速堆积：5-10 秒间隔的编辑 + 30-60 秒的 tsc 运行 = N 个并发 tsc 进程。
+- 没有 `timeout`，卡住的 tsc（传递依赖更改、类型检查器卡在递归类型上）永远不会退出，并且在父 shell 结束时变成孤儿进程。
+- 需要 `--tsBuildInfoFile`，因为 `--noEmit` 通常会抑制 buildinfo 写入；显式指定路径可以保持增量工作正常。
+
+如果你在 Windows 上没有 GNU coreutils，将 `timeout 60` 替换为 PowerShell 包装器，或依赖 Stop/SessionEnd 钩子来清理过时的 tsc 进程。
+
+### CSS Lint
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "command": "pnpm stylelint --fix \"$FILE_PATH\"",
+        "description": "Lint edited stylesheets"
+      }
+    ]
+  }
+}
+```
+
+## PreToolUse 钩子
+
+### 保护文件大小
+
+阻止来自工具输入内容的超大写入，而不是来自可能尚不存在的文件：
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write",
+        "command": "node -e \"let d='';process.stdin.on('data',c=>d+=c);process.stdin.on('end',()=>{const i=JSON.parse(d);const c=i.tool_input?.content||'';const lines=c.split('\\n').length;if(lines>800){console.error('[Hook] BLOCKED: File exceeds 800 lines ('+lines+' lines)');console.error('[Hook] Split into smaller modules');process.exit(2)}console.log(d)})\"",
+        "description": "Block writes that exceed 800 lines"
+      }
+    ]
+  }
+}
+```
+
+## Stop 钩子
+
+### 最终构建验证
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "command": "pnpm build",
+        "description": "Verify the production build at session end"
+      }
+    ]
+  }
+}
+```
+
+## 顺序
+
+推荐顺序：
+1. 格式化
+2. lint
+3. 类型检查
+4. 构建验证

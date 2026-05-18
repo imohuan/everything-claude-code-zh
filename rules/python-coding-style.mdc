@@ -1,0 +1,42 @@
+---
+description: "Python coding style extending common rules"
+globs: ["**/*.py", "**/*.pyi"]
+alwaysApply: false
+---
+# Python Coding Style
+
+> 本文件在通用编码风格规则基础上扩展了 Python 专属内容。
+
+## Standards
+
+- 遵循 **PEP 8** 约定
+- 在所有函数签名上使用**类型注解**
+
+## Immutability
+
+优先使用不可变数据结构：
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class User:
+    name: str
+    email: str
+
+from typing import NamedTuple
+
+class Point(NamedTuple):
+    x: float
+    y: float
+```
+
+## Formatting
+
+- 使用 **black** 进行代码格式化
+- 使用 **isort** 进行导入排序
+- 使用 **ruff** 进行 lint 检查
+
+## Reference
+
+参见 skill：`python-patterns` 获取全面的 Python 惯用法和模式。

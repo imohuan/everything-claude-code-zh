@@ -1,0 +1,16 @@
+---
+description: "TypeScript testing extending common rules"
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
+alwaysApply: false
+---
+# TypeScript/JavaScript Testing
+
+> 本文件在通用测试规则基础上扩展了 TypeScript/JavaScript 专属内容。
+
+## E2E Testing
+
+使用 **Playwright** 作为关键用户流程的 E2E 测试框架。
+
+## Agent Support
+
+- **e2e-runner** — Playwright E2E 测试专家

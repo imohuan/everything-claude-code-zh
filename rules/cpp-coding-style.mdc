@@ -1,0 +1,44 @@
+---
+paths:
+  - "**/*.cpp"
+  - "**/*.hpp"
+  - "**/*.cc"
+  - "**/*.hh"
+  - "**/*.cxx"
+  - "**/*.h"
+  - "**/CMakeLists.txt"
+---
+# C++ Coding Style
+
+> 本文件在 [common/coding-style.md](../common/coding-style.md) 基础上扩展了 C++ 专属内容。
+
+## Modern C++ (C++17/20/23)
+
+- 优先使用**现代 C++ 特性**而非 C 风格构造
+- 当类型从上下文中显而易见时使用 `auto`
+- 对编译时常量使用 `constexpr`
+- 使用结构化绑定：`auto [key, value] = map_entry;`
+
+## Resource Management
+
+- **到处使用 RAII**——不手动 `new`/`delete`
+- 使用 `std::unique_ptr` 进行独占所有权
+- 仅在真正需要共享所有权时使用 `std::shared_ptr`
+- 使用 `std::make_unique` / `std::make_shared` 替代原始 `new`
+
+## Naming Conventions
+
+- 类型/类：`PascalCase`
+- 函数/方法：`snake_case` 或 `camelCase`（遵循项目约定）
+- 常量：`kPascalCase` 或 `UPPER_SNAKE_CASE`
+- 命名空间：`lowercase`
+- 成员变量：`snake_case_`（尾随下划线）或 `m_` 前缀
+
+## Formatting
+
+- 使用 **clang-format**——无需风格争论
+- 提交前运行 `clang-format -i <file>`
+
+## Reference
+
+参见 skill: `cpp-coding-standards` 了解全面的 C++ 编码标准和指南。

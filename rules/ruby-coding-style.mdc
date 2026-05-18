@@ -1,0 +1,46 @@
+---
+paths:
+  - "**/*.rb"
+  - "**/*.rake"
+  - "**/Gemfile"
+  - "**/*.gemspec"
+  - "**/config.ru"
+---
+# Ruby 编码风格
+
+> 此文件扩展 [common/coding-style.md](../common/coding-style.md)，包含 Ruby 和 Rails 特定内容。
+
+## 标准
+
+- 新项目目标 **Ruby 3.3+**，除非项目已经固定了较旧的受支持运行时。
+- 仅在测量启动时间、内存和请求/作业吞吐量后，在生产环境中启用 **YJIT**。
+- 当项目使用该约定时，在新的 Ruby 文件中添加 `# frozen_string_literal: true`。
+- 优先选择清晰的 Ruby 而非聪明的元编程；将重度 DSL 代码隔离在窄范围、经过测试的边界后面。
+
+## 格式化和 Lint
+
+- 使用项目签入的 RuboCop 配置。对于 Rails 8+ 应用，从 `rubocop-rails-omakase` 开始，仅在代码库有真实约定时进行自定义。
+- 将格式化/linter 命令保留在 binstubs 或脚本后面，以便 CI 和本地运行匹配：
+
+```bash
+bundle exec rubocop
+bundle exec rubocop -A
+```
+
+- 除非例外情况范围窄、有文档记录，且在代码中难以清晰表达，否则不要内联静默 cops。
+
+## Rails 风格
+
+- 在添加自定义结构之前遵循 Rails 命名和目录约定。
+- 保持控制器专注于传输层：认证、授权、参数处理、响应形状。
+- 将可复用的领域行为放在模型、concerns、service 对象、query 对象或 form 对象中，基于实际复杂度，而非作为默认仪式。
+- 优先使用 `bin/rails`、`bin/rake` 和签入的 binstubs，而非全局安装的命令。
+
+## 错误处理
+
+- 捕获特定异常。避免宽泛的 `rescue StandardError` 块，除非它们重新抛出或保留了足够的上下文供运维人员使用。
+- 使用 `ActiveSupport::Notifications` 或应用的 logger 记录运维事件；不要在提交的应用代码中遗留 `puts`、`pp` 或 `debugger`。
+
+## 参考
+
+参见 skill：`backend-patterns` 获取更广泛的服务/仓储层指导。

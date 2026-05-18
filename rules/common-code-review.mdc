@@ -1,0 +1,124 @@
+# Code Review Standards
+
+## Purpose
+
+代码审查确保在代码合并之前的质量、安全性和可维护性。本规则定义了何时以及如何进行代码审查。
+
+## When to Review
+
+**强制审查触发条件：**
+
+- 编写或修改代码后
+- 提交到共享分支之前
+- 修改安全敏感代码时（认证、支付、用户数据）
+- 进行架构变更时
+- 合并 pull request 之前
+
+**审查前要求：**
+
+在请求审查之前，确保：
+
+- 所有自动化检查（CI/CD）均通过
+- 合并冲突已解决
+- 分支已与目标分支保持最新
+
+## Review Checklist
+
+在标记代码完成之前：
+
+- [ ] 代码可读且命名良好
+- [ ] 函数聚焦（<50 行）
+- [ ] 文件内聚（<800 行）
+- [ ] 无深层嵌套（>4 层）
+- [ ] 错误被显式处理
+- [ ] 无硬编码密钥或凭证
+- [ ] 无 console.log 或调试语句
+- [ ] 新功能有测试覆盖
+- [ ] 测试覆盖率满足最低 80%
+
+## Security Review Triggers
+
+**停止并使用 security-reviewer agent 当：**
+
+- 认证或授权代码
+- 用户输入处理
+- 数据库查询
+- 文件系统操作
+- 外部 API 调用
+- 加密操作
+- 支付或财务代码
+
+## Review Severity Levels
+
+| 级别 | 含义 | 操作 |
+|-------|---------|--------|
+| CRITICAL | 安全漏洞或数据丢失风险 | **阻止** — 合并前必须修复 |
+| HIGH | 错误或重大质量问题 | **警告** — 合并前应修复 |
+| MEDIUM | 可维护性问题 | **信息** — 考虑修复 |
+| LOW | 风格或小建议 | **备注** — 可选 |
+
+## Agent Usage
+
+使用以下 agent 进行代码审查：
+
+| Agent | 用途 |
+|-------|---------|
+| **code-reviewer** | 通用代码质量、模式、最佳实践 |
+| **security-reviewer** | 安全漏洞、OWASP Top 10 |
+| **typescript-reviewer** | TypeScript/JavaScript 专属问题 |
+| **python-reviewer** | Python 专属问题 |
+| **go-reviewer** | Go 专属问题 |
+| **rust-reviewer** | Rust 专属问题 |
+
+## Review Workflow
+
+```
+1. Run git diff to understand changes
+2. Check security checklist first
+3. Review code quality checklist
+4. Run relevant tests
+5. Verify coverage >= 80%
+6. Use appropriate agent for detailed review
+```
+
+## Common Issues to Catch
+
+### Security
+
+- 硬编码凭证（API 密钥、密码、令牌）
+- SQL 注入（查询中的字符串拼接）
+- XSS 漏洞（未转义的用户输入）
+- 路径遍历（未清理的文件路径）
+- 缺少 CSRF 保护
+- 认证绕过
+
+### Code Quality
+
+- 大型函数（>50 行）— 拆分为更小的函数
+- 大型文件（>800 行）— 提取模块
+- 深层嵌套（>4 层）— 使用提前返回
+- 缺少错误处理 — 显式处理
+- 变异模式 — 优先不可变操作
+- 缺少测试 — 添加测试覆盖
+
+### Performance
+
+- N+1 查询 — 使用 JOIN 或批处理
+- 缺少分页 — 为查询添加 LIMIT
+- 无界查询 — 添加约束
+- 缺少缓存 — 缓存耗时操作
+
+## Approval Criteria
+
+- **批准**：无 CRITICAL 或 HIGH 问题
+- **警告**：仅有 HIGH 问题（谨慎合并）
+- **阻止**：发现 CRITICAL 问题
+
+## Integration with Other Rules
+
+本规则与以下规则配合使用：
+
+- [testing.md](testing.md) — 测试覆盖率要求
+- [security.md](security.md) — 安全检查清单
+- [git-workflow.md](git-workflow.md) — 提交标准
+- [agents.md](agents.md) — Agent 委派

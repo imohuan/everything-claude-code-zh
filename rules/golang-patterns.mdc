@@ -1,0 +1,44 @@
+---
+description: "Go 模式扩展通用规则"
+globs: ["**/*.go", "**/go.mod", "**/go.sum"]
+alwaysApply: false
+---
+# Go Patterns
+
+> 本文件在通用模式规则基础上扩展 Go 特定内容。
+
+## Functional Options
+
+```go
+type Option func(*Server)
+
+func WithPort(port int) Option {
+    return func(s *Server) { s.port = port }
+}
+
+func NewServer(opts ...Option) *Server {
+    s := &Server{port: 8080}
+    for _, opt := range opts {
+        opt(s)
+    }
+    return s
+}
+```
+
+## Small Interfaces
+
+在使用接口的地方定义接口，而不是在实现接口的地方定义。
+
+## Dependency Injection
+
+使用构造函数注入依赖：
+
+```go
+func NewUserService(repo UserRepository, logger Logger) *UserService {
+    return &UserService{repo: repo, logger: logger}
+}
+```
+
+## Reference
+
+参见 skill：`golang-patterns`，获取包含 concurrency、error handling 和 package organization 的全面 Go 模式。
